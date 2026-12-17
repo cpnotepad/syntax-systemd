@@ -1,0 +1,13 @@
+# Preview how a timer and its matching service are read together.
+[Unit]
+Description=Schedule archive report
+
+[Timer]
+OnBootSec=10min
+OnCalendar=weekly
+RandomizedDelaySec=15min
+Persistent=true
+Unit=archive-report.service
+
+[Install]
+WantedBy=timers.target

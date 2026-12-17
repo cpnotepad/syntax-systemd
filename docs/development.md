@@ -1,81 +1,15 @@
-# NotepadCP plugin development
+# Development and verification
 
-## Choose a starter
+The single UTF-8 manifest is the installation artifact. This repository was generated from NotepadCP plugin template commit `c1fc6bf61f63cd6ffea020b6926159272ad374dd` and then narrowed to the syntax capability. No systemd implementation code or external syntax pack is bundled.
 
-- [Combined manifest](../example-notepadcp-plugin.json) and [sample text](../example.samplecfg): install, select **Sample**, open the sample, and try **Wrap in bold**.
-- [Theme only](../example-paired-theme.json): select both palettes of the same theme and test switching between them.
-- [Portable selection command](../starter-wasm/src/lib.rs) and [installable example](../starter-wasm/examples/starter-wasm.json): uppercase ASCII letters without changing non-ASCII text.
+- File detection covers the 11 extensions documented by [systemd.unit(5)](https://www.freedesktop.org/software/systemd/man/latest/systemd.unit.html). No built-in NotepadCP suffix is overridden. Drop-ins named `.conf` still use the editor’s general config syntax by default; select **Language → Systemd-unit** manually.
+- The lexer is not a systemd parser or validator. At this host version brackets and operators aren’t styled separately; only the words in known section names are. Because comment markers aren’t anchored by the host, an unquoted inline hash or semicolon may be miscolored. Continuations, expansion, directive context, validation and embedded-language parsing are outside scope. Quotes protect comment punctuation inside quoted strings. There are no block comment rules.
+- This plugin reads only through the editor’s existing syntax engine; the example unit files are non-deployment fixtures. Syntax is based on [systemd.syntax(7)](https://www.freedesktop.org/software/systemd/man/latest/systemd.syntax.html) and common directives from the upstream [service](https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html), [execution](https://www.freedesktop.org/software/systemd/man/latest/systemd.exec.html), [resource control](https://www.freedesktop.org/software/systemd/man/latest/systemd.resource-control.html) and [timer](https://www.freedesktop.org/software/systemd/man/latest/systemd.timer.html) reference pages.
 
-Use one UTF-8 JSON manifest with `format: "notepadcp-plugin"`. Keep IDs stable
-and use only permissions corresponding to contributions. A plugin can combine
-palettes, lexical rules, declarative actions and Wasm commands. The
-[authoring skill](../.agent/skills/notepadcp-plugin/SKILL.md) documents the exact
-fields, limits and checks. Compatibility with older preview manifests is not
-maintained before the first stable release. Rebuild using this template; the
-host does not rewrite or delete older manifests.
+Run `python3 -m unittest discover -s tests -v` for manifest/fixture checks. For a host smoke test, start NotepadCP with `NOTEPADCP_CONFIG_DIR` pointed at an empty absolute directory, install the manifest through Plugins, open both examples, and verify common directives, comments, both quotes, a numbered duration and a string containing Chinese. Remove the plugin and confirm that the dedicated language is gone. Do not install or start the example units in systemd.
 
-For isolated testing, set `NOTEPADCP_CONFIG_DIR` to an empty absolute path and
-launch a new editor process. Use **Plugins Admin → Install JSON manifest**
-and inspect the capabilities. To replace a plugin, uninstall the old manifest
-first. Keep original source and working documents outside the test profile.
+## 中文
 
-## Build the exact portable sample
+插件从 NotepadCP 模板创建，安装件只有一个 JSON。按 systemd 官方文档中的 11 种后缀识别，不抢占宿主内置的通用 `.conf`；需要时可在「语言 → Systemd-unit」手选。宿主不为方括号或操作符单独着色；注释匹配没有行首限制，未加引号的行内井号或分号可能误着色。不验证单元配置，不处理续行、命令内嵌语言或变量展开。
 
-From the repository root, with Rustup and Python 3 available:
-
-```sh
-cd starter-wasm
-cargo build --locked --release --target wasm32-unknown-unknown
-python3 package.py target/wasm32-unknown-unknown/release/notepadcp_wasm_starter.wasm starter-local.json
-```
-
-The toolchain file pins Rust 1.100.1, and the checked-in Cargo configuration pins
-the 64 KiB guest stack. The sample has no crate dependencies. No network is needed
-after installing the compiler and target. The packager refuses to overwrite a
-file. Compare the resulting module and manifest with
-[SHA256SUMS](../starter-wasm/examples/SHA256SUMS). A different compiler or linker
-configuration may produce different bytes and requires its own review. Do not
-use a WASI target.
-
-Install the included JSON or the file you built. Approve the exact fingerprint.
-Select `hello 世界` and run **Uppercase ASCII**; expect `HELLO 世界`. Undo once,
-disable and confirm the command disappears; re-enable, restart and check that
-the approved artifact still runs.
-
-Copy a test manifest that includes Wasm into an isolated profile without
-installing it from the UI. Before exact approval, none of its contributions
-should activate. Change only the whitespace of an authorized copy with the
-editor closed; after restart it must require review again. The editor uses
-BLAKE3 for exact-byte approval, distinct from the downloadable SHA-256 sums.
-
-## Port a Notepad++ plugin
-
-1. Extract the pure transformation; do not carry over DLL glue, Win32 handles
-   or SDK headers. Only port code you have permission to redistribute.
-2. Replace `getFuncsArray` with JSON command IDs, display names and exports.
-   Replace `SCI_GETSELTEXT` and `SCI_REPLACESEL` with a supplied UTF-8 buffer
-   and the returned output length. The host handles Undo and shortcuts.
-3. In the Rust starter, customize `src/lib.rs`. Keep the handler signature,
-   replace the manifest and command IDs with your own and choose a text
-   approach that respects UTF-8. Use a fixed declarative action when it suffices.
-4. Express supported highlighters and themes as data in the same manifest, or
-   separate projects if they are useful independently. Neither requires Wasm
-   on its own. No DLL hooks, file notifications, extension settings API,
-   docking panel, native lexer, I/O or unattended tasks are available.
-
-See the [Notepad++ developer guide](https://npp-user-manual.org/docs/plugins/#how-to-develop-a-plugin)
-and [message reference](https://npp-user-manual.org/docs/plugin-communication/)
-for the source API. This starter contains no Notepad++ code. For syntax data,
-see [Notepad++ UDL import](import-udl.md). See [Licensing](licensing.md) for
-historical and third-party notices.
-
-## Wasm contract
-
-The guest has no imports or start function. Only after explicit invocation
-does it receive the UTF-8 selection in fresh memory. The result is a validated
-in-place length; a negative value declines. Invalid ranges, UTF-8 or results
-that exceed resource limits leave the document unchanged. A module is only
-included when one or more commands use `"op": "wasm"`. The host does not grant
-file, network, process, clipboard or other document access, and invokes no
-background callbacks. The [authoring skill](../.agent/skills/notepadcp-plugin/SKILL.md)
-lists the exact exports and resource limits.
+运行上述 Python 检查后，用空配置目录手动安装插件并打开示例，检查段名、指令、注释、引号、数字和中文。示例仅供编辑器预览，不部署。

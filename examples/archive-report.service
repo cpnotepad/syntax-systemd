@@ -1,0 +1,16 @@
+# Sample unit for syntax preview only; do not install.
+; 本地预览示例，不用于部署。
+[Unit]
+Description=Archive report / 归档报告
+After=network-online.target
+
+[Service]
+Type=oneshot
+Environment="REPORT_TITLE=归档报告 # weekly; draft"
+Environment='LOCALE=zh_CN.UTF-8'
+ExecStart=/usr/bin/true
+TimeoutStartSec=30s
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target

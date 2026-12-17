@@ -1,13 +1,9 @@
-# NotepadCP Plugin Template
+# systemd Units for NotepadCP
 
-[简体中文](README.zh-CN.md)
+[简体中文](README.zh-CN.md) · [Details and validation](docs/development.md)
 
-Build themes, syntax highlighting and text commands with one NotepadCP plugin format.
+Highlights systemd unit files, including services, timers, sockets and mounts. It colors common section names, directives, comments, quoted values and numbers. It also supplies directive words to the editor’s completion list.
 
-- [Combined example](example-notepadcp-plugin.json): a light/dark theme, syntax highlighting and a text command.
-- [Theme example](example-paired-theme.json): two palettes for the same theme.
-- [Rust/Wasm example](starter-wasm/examples/starter-wasm.json): a selection command that runs only after approval and explicit invocation.
+In NotepadCP 0.2.6 or later with the current plugin format, open **Plugins → Install Local Plugin…** and select [systemd-units.json](systemd-units.json). Then open a unit file or try the [sample service](examples/archive-report.service).
 
-[Development and migration](docs/development.md) · [AI authoring skill](.agent/skills/notepadcp-plugin/SKILL.md)
-
-[MIT License](LICENSE) · [Licensing details](docs/licensing.md)
+Syntax-only: no executable code or modification to systemd. [MIT](LICENSE)
